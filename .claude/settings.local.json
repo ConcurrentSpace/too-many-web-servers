@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(clang:*)",
+      "Bash(curl:*)",
+      "Bash(pkill:*)",
+      "Bash(make:*)",
+      "Bash(ls:*)"
+    ]
+  }
+}

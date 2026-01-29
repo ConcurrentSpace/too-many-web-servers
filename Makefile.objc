@@ -1,0 +1,113 @@
+# Objective-C Makefile for Web Server Implementations
+
+CC = clang
+CFLAGS = -framework Foundation -fobjc-arc -Wall -Wextra -O2
+SRC_DIR = src/objc
+
+# 所有目标
+TARGETS = simple_objc multithreaded_objc non_blocking_objc multiplexed_objc gcd_objc
+
+.PHONY: all clean test help
+
+all: $(TARGETS)
+
+# 编译规则
+simple_objc: $(SRC_DIR)/simple.m
+	$(CC) $(CFLAGS) -o $@ $<
+	@echo "✓ simple_objc 编译成功"
+
+multithreaded_objc: $(SRC_DIR)/multithreaded.m
+	$(CC) $(CFLAGS) -o $@ $<
+	@echo "✓ multithreaded_objc 编译成功"
+
+non_blocking_objc: $(SRC_DIR)/non_blocking.m
+	$(CC) $(CFLAGS) -o $@ $<
+	@echo "✓ non_blocking_objc 编译成功"
+
+multiplexed_objc: $(SRC_DIR)/multiplexed.m
+	$(CC) $(CFLAGS) -o $@ $<
+	@echo "✓ multiplexed_objc 编译成功"
+
+gcd_objc: $(SRC_DIR)/gcd.m
+	$(CC) $(CFLAGS) -o $@ $<
+	@echo "✓ gcd_objc 编译成功"
+
+# 清理
+clean:
+	rm -f $(TARGETS)
+	@echo "✓ 已清理所有二进制文件"
+
+# 测试
+test: test-simple test-multithreaded test-non-blocking test-multiplexed
+
+test-simple: simple_objc
+	@echo "测试 simple_objc..."
+	@./simple_objc & SERVER_PID=$$!; sleep 1; \
+	RESULT=$$(curl -s http://localhost:3000); \
+	kill $$SERVER_PID 2>/dev/null || true; \
+	if [ "$$RESULT" = "Hello world!" ]; then \
+		echo "✓ simple_objc 测试通过"; \
+	else \
+		echo "✗ simple_objc 测试失败"; \
+		exit 1; \
+	fi
+
+test-multithreaded: multithreaded_objc
+	@echo "测试 multithreaded_objc..."
+	@./multithreaded_objc & SERVER_PID=$$!; sleep 1; \
+	RESULT=$$(curl -s http://localhost:3000); \
+	kill $$SERVER_PID 2>/dev/null || true; \
+	if [ "$$RESULT" = "Hello world!" ]; then \
+		echo "✓ multithreaded_objc 测试通过"; \
+	else \
+		echo "✗ multithreaded_objc 测试失败"; \
+		exit 1; \
+	fi
+
+test-non-blocking: non_blocking_objc
+	@echo "测试 non_blocking_objc..."
+	@./non_blocking_objc & SERVER_PID=$$!; sleep 1; \
+	RESULT=$$(curl -s http://localhost:3000); \
+	kill $$SERVER_PID 2>/dev/null || true; \
+	if [ "$$RESULT" = "Hello world!" ]; then \
+		echo "✓ non_blocking_objc 测试通过"; \
+	else \
+		echo "✗ non_blocking_objc 测试失败"; \
+		exit 1; \
+	fi
+
+test-multiplexed: multiplexed_objc
+	@echo "测试 multiplexed_objc..."
+	@./multiplexed_objc & SERVER_PID=$$!; sleep 1; \
+	RESULT=$$(curl -s http://localhost:3000); \
+	kill $$SERVER_PID 2>/dev/null || true; \
+	if [ "$$RESULT" = "Hello world!" ]; then \
+		echo "✓ multiplexed_objc 测试通过"; \
+	else \
+		echo "✗ multiplexed_objc 测试失败"; \
+		exit 1; \
+	fi
+
+# 并发测试（需要 ab 工具）
+stress-test: multithreaded_objc
+	@echo "并发压力测试 multithreaded_objc..."
+	@./multithreaded_objc & SERVER_PID=$$!; sleep 1; \
+	ab -n 1000 -c 10 http://localhost:3000/ > /dev/null 2>&1; \
+	kill $$SERVER_PID 2>/dev/null || true; \
+	echo "✓ 压力测试完成"
+
+help:
+	@echo "Objective-C Web 服务器 Makefile"
+	@echo ""
+	@echo "使用方法："
+	@echo "  make              - 编译所有实现"
+	@echo "  make clean        - 清理二进制文件"
+	@echo "  make test         - 运行所有测试"
+	@echo "  make stress-test  - 运行并发压力测试（需要 ab 工具）"
+	@echo ""
+	@echo "单独编译："
+	@echo "  make simple_objc        - 编译阻塞服务器"
+	@echo "  make multithreaded_objc - 编译多线程服务器"
+	@echo "  make non_blocking_objc  - 编译非阻塞服务器"
+	@echo "  make multiplexed_objc   - 编译 kqueue 服务器"
+	@echo "  make gcd_objc           - 编译 GCD 异步服务器"
